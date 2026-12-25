@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8">
+<body style="margin:0;background:#F0ECE2">
+<canvas id="c" width="256" height="256"></canvas>
+<script src="rig.js"></script>
+<script>
+const ctx = document.getElementById('c').getContext('2d');
+window.drawFrame = (state, t) => { Rig.render(ctx, 256, 256, Rig.pose(state, t, 1/60)); return true; };
+</script>

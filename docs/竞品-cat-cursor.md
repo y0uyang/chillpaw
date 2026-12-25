@@ -32,6 +32,12 @@ License：仓库**无 LICENSE 文件** = 默认全版权 → 借思路/参数，
 - 宣传：demo.gif + square mp4 + YouTube shorts；安装摩擦（未签名 app 要手动 Open Anyway）→ 我们 web 零摩擦是优势。
 - 需求验证：概念有人捧场（154★、视频、双端）。定位差异：他们=程序化 3D 多物种原生 app；我们=身份驱动精灵图（水豚+柚子）、web、小红书切口。不冲突。
 
+## 仓库资源清单（12-25 补查，73 文件）
+- **代码**：18 swift + 15 cs —— 猫的本体是程序化 3D 骨骼（Pose.swift），**没有精灵图/ pose 表/ 3D turnaround**，帧资源为零。
+- **音频**：Sounds/ 11 个 wav = 5 SFX（fall/purr/roll/tap/tap2）+ 6 voice（cat/fox/bear/dog/bunny/picture）→ 我们 sounds.py 程序化合成的**时长/包络参考**，不直接抄（无 LICENSE）。
+- **文档图**：characters.png = 12 只单姿势贴纸目录（角色选型页）；reactions.png = **10 个交互→姿势离散 2D 姿势**（Move/Click/Right click/Drag/Scroll/轻摇/音量/猛摇/开 app/晾着）；heroes.png、make-your-own.png = 宣传图；demo.gif = 动效计时参考。
+- 结论：**能借的不是帧，是 reactions.png 的交互映射表**（我们缺 Drag/Scroll/回头瞥/开 app spinner）+ wav 听感参考 + demo.gif 计时；姿势帧仍要自己出。
+
 ## 不用的部分
 3D 骨骼 rig 对 M0/M1 过重；16 动作超出当前需求； heroes/cape 系统暂缓。
 

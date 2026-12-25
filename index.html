@@ -32,7 +32,7 @@
   resize(); addEventListener('resize', resize);
 
   // ---- 程序化骨骼狗（code/rig.js，每帧现算）----
-  const RSIZE = 192;
+  const RSIZE = 200;
   const rc = document.createElement('canvas');
   rc.width = rc.height = RSIZE;
   const rctx = rc.getContext('2d');
@@ -60,7 +60,7 @@
     }
   }
 
-  const SIZE = 110;
+  const SIZE = 200;   // 与 RSIZE 相同 → 1:1 绘制不重采样
   const DEMO = new URLSearchParams(location.search).has('demo');
   const pos = { x: innerWidth * 0.5, y: innerHeight * 0.55 };
   const target = { x: pos.x, y: pos.y };
@@ -209,12 +209,12 @@
     ctx.restore();
 
     if (mode === 'sleep') {
-      if (Math.random() < 0.03) zz.push({ x: pos.x + 26, y: pos.y - 30, a: 1, s: 10 + Math.random() * 8 });
+      if (Math.random() < 0.03) zz.push({ x: pos.x + 26, y: pos.y - 30, a: 1, s: 16 + Math.random() * 10 });
       for (const z of zz) {
         z.y -= 0.5; z.a -= 0.012;
         ctx.globalAlpha = Math.max(z.a, 0);
-        ctx.fillStyle = '#8a7a68';
-        ctx.font = `600 ${z.s}px -apple-system, sans-serif`;
+        ctx.fillStyle = '#9b8b78';
+        ctx.font = `800 ${z.s}px -apple-system, sans-serif`;
         ctx.fillText('z', z.x, z.y);
       }
       ctx.globalAlpha = 1;

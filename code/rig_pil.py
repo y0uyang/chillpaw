@@ -6,7 +6,7 @@ Two-pass capsule outline/fill = SDF-fusion look approx (see rig.js for the web t
 import math
 from PIL import Image, ImageDraw
 
-S = dict(body=(224, 176, 112), leg=(154, 106, 68), ear=(186, 132, 72), snout=(238, 208, 160),
+S = dict(body=(224, 176, 112), leg=(154, 106, 68), ear=(154, 106, 56), snout=(238, 208, 160),
          muzzle=(154, 106, 68), outline=(94, 58, 32), blush=(232, 150, 132), eye=(43, 30, 22),
          nose=(43, 30, 22), yuzu=(242, 201, 76), yuzuLine=(217, 166, 46), leaf=(123, 160, 91))
 OUT = 3.0
@@ -40,10 +40,10 @@ def foot_path(p, stride, lift):
 
 def pose_walk(t, strike=0.0):
     parts, face = [], dict(eye='open', blush=True)
-    stride, lift, freq = 30, 9, 2.2
+    stride, lift, freq = 14, 5, 2.2
     ph = t * freq
     bob = math.sin(ph * 4 * math.pi) * 1.7
-    bodyY = 36 + bob - strike * 2
+    bodyY = 24 + bob - strike * 2
     hips = [(-8, bodyY - 8), (2, bodyY - 9), (9, bodyY - 8), (19, bodyY - 9)]
     offs = [0, 0.5, 0.5, 0]
     if strike > 0:
@@ -57,46 +57,48 @@ def pose_walk(t, strike=0.0):
             rest = (hips[i][0] + fx, fy)
         if i == 0 and strike > 0:
             q = min(1.0, strike * 1.6)   # 抬爪→地面拍击，带弧线
-            foot = (rest[0] + (-24 - rest[0]) * q,
-                    rest[1] + (4 - rest[1]) * q + math.sin(math.pi * q) * 4)
+            foot = (rest[0] + (-20 - rest[0]) * q,
+                    rest[1] + (3 - rest[1]) * q + math.sin(math.pi * q) * 3)
         else:
             foot = rest
-        knee = ik(hips[i], foot, 15, 15, -1 if i < 2 else 1)
+        knee = ik(hips[i], foot, 11, 11, -1 if i < 2 else 1)
         legs.append((hips[i], knee, foot, i))
     for i in (1, 3, 0, 2):
         h, k, f, idx = legs[i]
         far = idx in (1, 3)
-        c = shade(S['leg'], -45) if far else S['leg']
-        ra, rb = (4.2, 3.6) if far else (4.6, 4.0)
+        c = shade(S['body'], -18) if far else S['body']
+        ra, rb = (5.2, 4.6) if far else (6.0, 5.4)
         parts.append(dict(a=h, b=k, ra=ra, rb=rb - 0.4, c=c))
         parts.append(dict(a=k, b=f, ra=rb - 0.4, rb=rb - 0.6, c=c))
-    parts.append(dict(a=(-6, bodyY), b=(13, bodyY), ra=16, rb=15.5, c=S['body']))
+    parts.append(dict(a=(-4, bodyY), b=(8, bodyY), ra=12.5, rb=12, c=S['body']))
     wag = math.sin(ph * math.pi * 3) * 7
-    parts.append(dict(a=(16, bodyY + 6), b=(30, bodyY + 20 + wag), ra=3.2, rb=1.8, c=S['body']))
-    headC = (-26 - strike * 6, bodyY + 15 - strike * 3); headR = 12
-    parts.append(dict(a=(-14, bodyY + 5), b=headC, ra=8, rb=8, c=S['body']))
+    parts.append(dict(a=(12, bodyY + 4), b=(26, bodyY + 16 + wag), ra=3.6, rb=2.2, c=S['body']))
+    headC = (-16 - strike * 3, bodyY + 2 - strike * 1.5); headR = 17
+    parts.append(dict(a=(-8, bodyY + 5), b=headC, ra=9.5, rb=9.5, c=S['body']))
     parts.append(dict(a=headC, b=headC, ra=headR, rb=headR, c=S['body']))
-    parts.append(dict(a=add(headC, (-7, -1)), b=add(headC, (-17, -2)), ra=5.5, rb=4.4, c=S['snout']))
-    parts.append(dict(a=add(headC, (4, 9)), b=add(headC, (6, 0)), ra=4.0, rb=3.0, c=S['ear']))   # 垂耳
-    face.update(eyeAt=add(headC, (-5, 4)), blushAt=add(headC, (-1, 0)),
-                noseAt=add(headC, (-17, -2)), yuzuAt=add(headC, (0, 15)))
+    parts.append(dict(a=add(headC, (-10, -1)), b=add(headC, (-22, -2)), ra=7.0, rb=5.6, c=S['snout']))
+    parts.append(dict(a=add(headC, (3, 15)), b=add(headC, (14, -10)), ra=6.6, rb=5.0, c=S['ear']))   # 垂耳
+    face.update(eyeAt=add(headC, (-9, 7)), blushAt=add(headC, (-5, -3)),
+                noseAt=add(headC, (-22, -2)), snoutAt=add(headC, (-11, 1)), eye2At=add(headC, (-14, 6)),
+                yuzuAt=add(headC, (1 + strike * 2, 12 + math.sin(ph * 4 * math.pi) * 1.2)))
     return dict(parts=parts, face=face)
 
 def pose_sleep(t):
     parts, face = [], dict(eye='closed', blush=True)
     br = math.sin(t * 1.4) * 0.8
-    bodyY = 26 + br
-    parts.append(dict(a=(-12, bodyY - 6), b=(12, bodyY - 6), ra=4.2, rb=4.2, c=shade(S['leg'], -30)))
-    parts.append(dict(a=(-13, bodyY), b=(13, bodyY), ra=17, rb=16, c=S['body']))
+    bodyY = 20 + br
+    parts.append(dict(a=(-12, bodyY - 6), b=(12, bodyY - 6), ra=4.2, rb=4.2, c=shade(S['body'], -16)))
+    parts.append(dict(a=(-11, bodyY), b=(10, bodyY), ra=13.5, rb=13, c=S['body']))
     parts.append(dict(a=(13, bodyY - 4), b=(-4, bodyY - 11), ra=3.4, rb=2.8, c=S['body']))  # 尾绕身前
-    parts.append(dict(a=(-6, bodyY - 15), b=(8, bodyY - 15), ra=3.8, rb=3.8, c=S['leg']))
-    headC = (-17, bodyY + 8)
-    parts.append(dict(a=(-9, bodyY + 2), b=headC, ra=7.5, rb=7.5, c=S['body']))
-    parts.append(dict(a=headC, b=headC, ra=11.5, rb=11.5, c=S['body']))
-    parts.append(dict(a=add(headC, (-7, -1)), b=add(headC, (-15, -3)), ra=5.0, rb=4.2, c=S['snout']))
-    parts.append(dict(a=add(headC, (4, 8)), b=add(headC, (6, 0)), ra=3.6, rb=2.8, c=S['ear']))
-    face.update(eyeAt=add(headC, (-5, 4)), blushAt=add(headC, (-1, 0)),
-                noseAt=add(headC, (-15, -3)), yuzuAt=add(headC, (0, 14)))
+    parts.append(dict(a=(-6, bodyY - 15), b=(8, bodyY - 15), ra=3.8, rb=3.8, c=S['body']))
+    headC = (-13, bodyY + 8)
+    parts.append(dict(a=(-8, bodyY + 3), b=headC, ra=8, rb=8, c=S['body']))
+    parts.append(dict(a=headC, b=headC, ra=15, rb=15, c=S['body']))
+    parts.append(dict(a=add(headC, (-9, -1)), b=add(headC, (-17, -3)), ra=5.6, rb=4.6, c=S['snout']))
+    parts.append(dict(a=add(headC, (5, 9)), b=add(headC, (9, -2)), ra=4.2, rb=3.4, c=S['ear']))
+    face.update(eyeAt=add(headC, (-8, 5)), blushAt=add(headC, (-4, 0)),
+                noseAt=add(headC, (-17, -3)), snoutAt=add(headC, (-10, 1)),
+                yuzuAt=add(headC, (1, 12)))
     return dict(parts=parts, face=face)
 
 def pose(state, t):
@@ -144,6 +146,12 @@ def render(W, H, st):
                 rot = s * 0.7
                 pts.append((cx + ex * math.cos(rot) - ey * math.sin(rot), cy + ex * math.sin(rot) + ey * math.cos(rot)))
             d.polygon(pts, fill=S['leaf'])
+    if f.get('eye2At') and f.get('eye') == 'open':
+        e2 = f['eye2At']
+        d.ellipse([X(e2) - 3.2 * sc, Y(e2) - 3.2 * sc, X(e2) + 3.2 * sc, Y(e2) + 3.2 * sc], fill=S['eye'])
+    if f.get('snoutAt'):
+        m = f['snoutAt']
+        d.ellipse([X(m) - 9.5 * sc, Y(m) - 7.5 * sc, X(m) + 9.5 * sc, Y(m) + 7.5 * sc], fill=S['snout'])
     if 'eyeAt' in f:
         e = f['eyeAt']
         if f['eye'] == 'open':

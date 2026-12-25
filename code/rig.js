@@ -5,7 +5,7 @@
  * 单位：~240x220，地面原点 (W/2, H*0.72)，y 向上。 */
 window.Rig = (() => {
   const S = {
-    body: '#E0B070', leg: '#9A6A44', ear: '#BA8448', snout: '#EED0A0', outline: '#5E3A20',
+    body: '#E0B070', leg: '#B08050', ear: '#9A6A38', snout: '#EED0A0', outline: '#5E3A20',
     blush: '#E89684', eye: '#2B1E16', nose: '#2B1E16', yuzu: '#F2C94C', yuzuLine: '#D9A62E', leaf: '#7BA05B',
   };
   const OUT = 3.0;
@@ -38,13 +38,13 @@ window.Rig = (() => {
 
   function poseWalk(t, strike = 0, opts = {}) {
     const parts = [], face = { eye: 'open', blush: true };
-    const stride = 30, lift = 9, freq = 2.2;
+    const stride = 14, lift = 5, freq = 2.2;
     const stand = !!opts.stand;
     const earLag = opts.ear || 0;
     const wagMul = opts.wag == null ? 1 : opts.wag;
     const ph = t * freq;
     const bob = Math.sin(ph * 4 * Math.PI) * (stand ? 0.35 : 1.7);
-    const bodyY = 36 + bob - strike * 2;
+    const bodyY = 24 + bob - strike * 2;
     const hips = [[-8, bodyY - 8], [2, bodyY - 9], [9, bodyY - 8], [19, bodyY - 9]];
     let offs = [0, 0.5, 0.5, 0];
     if (strike > 0) offs = [0, 0, 0, 0];               // tap：四腿扎稳，只抬一爪
@@ -56,51 +56,55 @@ window.Rig = (() => {
       let foot = rest;
       if (i === 0 && strike > 0) {                     // 抬爪→地面拍击，带弧线
         const q = Math.min(1, strike * 1.6);
-        foot = [rest[0] + (-24 - rest[0]) * q, rest[1] + (4 - rest[1]) * q + Math.sin(Math.PI * q) * 4];
+        foot = [rest[0] + (-20 - rest[0]) * q, rest[1] + (3 - rest[1]) * q + Math.sin(Math.PI * q) * 3];
       }
-      const knee = ik(hips[i], foot, 15, 15, i < 2 ? -1 : 1);
+      const knee = ik(hips[i], foot, 11, 11, i < 2 ? -1 : 1);
       legs.push([hips[i], knee, foot, i]);
     }
     for (const i of [1, 3, 0, 2]) {
       const [h, k, f, idx] = legs[i];
       const far = idx === 1 || idx === 3;
-      const c = far ? shade(C.leg, -45) : C.leg;
-      const ra = far ? 4.2 : 4.6, rb = far ? 3.6 : 4.0;
+      const c = far ? shade(C.body, -18) : C.body;
+      const ra = far ? 5.2 : 6.0, rb = far ? 4.6 : 5.4;
       parts.push({ a: h, b: k, ra, rb: rb - 0.4, c });
       parts.push({ a: k, b: f, ra: rb - 0.4, rb: rb - 0.6, c });
     }
-    parts.push({ a: [-6, bodyY], b: [13, bodyY], ra: 16, rb: 15.5, c: C.body });
-    const wag = Math.sin(ph * 3 * Math.PI) * 7 * wagMul;
-    parts.push({ a: [16, bodyY + 6], b: [30, bodyY + 20 + wag], ra: 3.2, rb: 1.8, c: C.body });
-    const headC = [-26 - strike * 6, bodyY + 15 - strike * 3], headR = 12;
-    parts.push({ a: [-14, bodyY + 5], b: headC, ra: 8, rb: 8, c: C.body });
+    parts.push({ a: [-4, bodyY], b: [8, bodyY], ra: 12.5, rb: 12, c: C.body });
+    const wag = Math.sin(ph * 3 * Math.PI) * 5 * wagMul;
+    parts.push({ a: [12, bodyY + 4], b: [26, bodyY + 16 + wag], ra: 3.6, rb: 2.2, c: C.body });
+    const headC = [-16 - strike * 3, bodyY + 2 - strike * 1.5], headR = 17;
+    parts.push({ a: [-8, bodyY + 5], b: headC, ra: 9.5, rb: 9.5, c: C.body });
     parts.push({ a: headC, b: headC, ra: headR, rb: headR, c: C.body });
-    parts.push({ a: add(headC, [-7, -1]), b: add(headC, [-17, -2]), ra: 5.5, rb: 4.4, c: C.snout });
-    const er = add(headC, [4, 9]), eb0 = add(headC, [6, 0]);
+    parts.push({ a: add(headC, [-10, -1]), b: add(headC, [-22, -2]), ra: 7.0, rb: 5.6, c: C.snout });
+    const er = add(headC, [3, 15]), eb0 = add(headC, [14, -10]);
     const ca = Math.cos(earLag), sa = Math.sin(earLag);
     const eb = [er[0] + (eb0[0] - er[0]) * ca - (eb0[1] - er[1]) * sa,
                 er[1] + (eb0[0] - er[0]) * sa + (eb0[1] - er[1]) * ca];
-    parts.push({ a: er, b: eb, ra: 4.0, rb: 3.0, c: C.ear });
-    face.eyeAt = add(headC, [-5, 4]); face.blushAt = add(headC, [-1, 0]);
-    face.noseAt = add(headC, [-17, -2]); face.yuzuAt = add(headC, [0, 15]);
+    parts.push({ a: er, b: eb, ra: 6.6, rb: 5.0, c: C.ear });
+    face.eyeAt = add(headC, [-9, 7]); face.blushAt = add(headC, [-5, -3]);
+    face.noseAt = add(headC, [-22, -2]); face.snoutAt = add(headC, [-11, 1]);
+    face.eye2At = add(headC, [-14, 6]);
+    const bounce = stand ? 0 : Math.sin(ph * 4 * Math.PI) * 1.2;
+    face.yuzuAt = add(headC, [1 + strike * 2, 12 + bounce]);
     return { parts, face };
   }
 
   function poseSleep(t) {
     const parts = [], face = { eye: 'closed', blush: true };
     const br = Math.sin(t * 1.4) * 0.8;
-    const bodyY = 26 + br;
-    parts.push({ a: [-12, bodyY - 6], b: [12, bodyY - 6], ra: 4.2, rb: 4.2, c: shade(C.leg, -45) });
-    parts.push({ a: [-13, bodyY], b: [13, bodyY], ra: 17, rb: 16, c: C.body });
+    const bodyY = 20 + br;
+    parts.push({ a: [-12, bodyY - 6], b: [12, bodyY - 6], ra: 4.2, rb: 4.2, c: shade(C.body, -16) });
+    parts.push({ a: [-11, bodyY], b: [10, bodyY], ra: 13.5, rb: 13, c: C.body });
     parts.push({ a: [13, bodyY - 4], b: [-4, bodyY - 11], ra: 3.4, rb: 2.8, c: C.body });
-    parts.push({ a: [-6, bodyY - 15], b: [8, bodyY - 15], ra: 3.8, rb: 3.8, c: C.leg });
-    const headC = [-17, bodyY + 8];
-    parts.push({ a: [-9, bodyY + 2], b: headC, ra: 7.5, rb: 7.5, c: C.body });
-    parts.push({ a: headC, b: headC, ra: 11.5, rb: 11.5, c: C.body });
-    parts.push({ a: add(headC, [-7, -1]), b: add(headC, [-15, -3]), ra: 5.0, rb: 4.2, c: C.snout });
-    parts.push({ a: add(headC, [4, 8]), b: add(headC, [6, 0]), ra: 3.6, rb: 2.8, c: C.ear });
-    face.eyeAt = add(headC, [-5, 4]); face.blushAt = add(headC, [-1, 0]);
-    face.noseAt = add(headC, [-15, -3]); face.yuzuAt = add(headC, [0, 14]);
+    parts.push({ a: [-6, bodyY - 15], b: [8, bodyY - 15], ra: 3.8, rb: 3.8, c: C.body });
+    const headC = [-13, bodyY + 8];
+    parts.push({ a: [-8, bodyY + 3], b: headC, ra: 8, rb: 8, c: C.body });
+    parts.push({ a: headC, b: headC, ra: 15, rb: 15, c: C.body });
+    parts.push({ a: add(headC, [-9, -1]), b: add(headC, [-17, -3]), ra: 5.6, rb: 4.6, c: C.snout });
+    parts.push({ a: add(headC, [5, 9]), b: add(headC, [9, -2]), ra: 4.2, rb: 3.4, c: C.ear });
+    face.eyeAt = add(headC, [-8, 5]); face.blushAt = add(headC, [-4, 0]);
+    face.noseAt = add(headC, [-17, -3]); face.snoutAt = add(headC, [-10, 1]);
+    face.yuzuAt = add(headC, [1, 12]);
     return { parts, face };
   }
 
@@ -111,44 +115,86 @@ window.Rig = (() => {
     return poseWalk(t, 0, opts);
   }
 
+  const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+
+  // 真 SDF 融合渲染：逐像素胶囊距离场 + smin 熔体 → 软体贴纸轮廓（cat-cursor 同款思路）
   function render(ctx, W, H, st) {
     const sc = Math.min(W, H) / 150;
     const ox = W / 2, oy = H * 0.72;
     const X = p => ox + p[0] * sc, Y = p => oy - p[1] * sc;
-    ctx.clearRect(0, 0, W, H);
-    ctx.lineCap = 'round';
-    const capsule = (a, b, r, col) => {
-      ctx.strokeStyle = col; ctx.lineWidth = 2 * r * sc;
-      ctx.beginPath(); ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(b), Y(b)); ctx.stroke();
-    };
-    for (const q of st.parts) capsule(q.a, q.b, Math.max(q.ra, q.rb) + OUT, S.outline);
-    if (st.face.yuzuAt) {
-      ctx.fillStyle = S.outline; ctx.beginPath();
-      ctx.arc(X(st.face.yuzuAt), Y(st.face.yuzuAt), 8.4 * sc, 0, 7); ctx.fill();
+    const K = 9.0, OUT = 3.0;
+    const P = st.parts, np = P.length;
+    const img = ctx.createImageData(W, H), data = img.data;
+    const oR = C.outline[0], oG = C.outline[1], oB = C.outline[2];
+    for (let py = 0; py < H; py++) {
+      const y = (oy - py - 0.5) / sc;
+      for (let px = 0; px < W; px++) {
+        const x = (px + 0.5 - ox) / sc;
+        let d = 1e9, nd = 1e9, col = null;
+        for (let i = 0; i < np; i++) {
+          const q = P[i];
+          const abx = q.b[0] - q.a[0], aby = q.b[1] - q.a[1];
+          const ll = abx * abx + aby * aby || 1;
+          const t = Math.max(0, Math.min(1, ((x - q.a[0]) * abx + (y - q.a[1]) * aby) / ll));
+          const dx = x - (q.a[0] + abx * t), dy = y - (q.a[1] + aby * t);
+          const r = q.ra + (q.rb - q.ra) * t;
+          const dd = Math.sqrt(dx * dx + dy * dy) - r;
+          if (dd < nd) { nd = dd; col = q.c; }
+          d = smin(d, dd, K);
+        }
+        const o = (py * W + px) * 4;
+        if (d > OUT + 0.6) continue;                      // 透明
+        const inside = d < 0;
+        const a = inside ? 1 : Math.max(0, Math.min(1, OUT + 0.6 - d));
+        data[o] = inside ? col[0] : oR; data[o + 1] = inside ? col[1] : oG;
+        data[o + 2] = inside ? col[2] : oB; data[o + 3] = (a * 255) | 0;
+      }
     }
-    for (const q of st.parts) capsule(q.a, q.b, Math.max(q.ra, q.rb), rgb(q.c));
+    ctx.putImageData(img, 0, 0);
+    // 五官层
+    ctx.lineCap = 'round';
     const f = st.face;
     if (f.yuzuAt) {
       const y = f.yuzuAt;
-      ctx.fillStyle = S.yuzu; ctx.beginPath(); ctx.arc(X(y), Y(y), 7.2 * sc, 0, 7); ctx.fill();
+      ctx.fillStyle = S.outline; ctx.beginPath();
+      ctx.arc(X(y), Y(y), 7.6 * sc, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(94,58,32,0.25)'; ctx.beginPath();
+      ctx.ellipse(X(y), Y(y) + 5.8 * sc, 5.8 * sc, 2.0 * sc, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = S.yuzu; ctx.beginPath(); ctx.arc(X(y), Y(y), 6.6 * sc, 0, 7); ctx.fill();
       ctx.strokeStyle = S.yuzuLine; ctx.lineWidth = 0.8 * sc;
       for (const a of [-0.7, 0, 0.7]) { ctx.beginPath(); ctx.moveTo(X(y), Y(y));
-        ctx.lineTo(X(y) + Math.cos(a) * 6.8 * sc, Y(y) - Math.sin(a) * 6.8 * sc); ctx.stroke(); }
+        ctx.lineTo(X(y) + Math.cos(a) * 7 * sc, Y(y) - Math.sin(a) * 7 * sc); ctx.stroke(); }
       ctx.fillStyle = S.leaf;
       for (const s of [-1, 1]) { ctx.beginPath();
-        ctx.ellipse(X(y) + s * 6 * sc, Y(y) - 6.5 * sc, 4.2 * sc, 2.1 * sc, s * 0.7, 0, 7); ctx.fill(); }
+        ctx.ellipse(X(y) + s * 5.8 * sc, Y(y) - 6.4 * sc, 4.2 * sc, 2.2 * sc, s * 0.7, 0, 7); ctx.fill(); }
     }
+    if (f.snoutAt) { const m = f.snoutAt; ctx.fillStyle = S.snout; ctx.beginPath();
+      ctx.ellipse(X(m), Y(m), 9.5 * sc, 7.5 * sc, 0, 0, 7); ctx.fill(); }
     if (f.eyeAt) {
       const e = f.eyeAt;
-      if (f.eye === 'open') { ctx.fillStyle = S.eye; ctx.beginPath();
-        ctx.arc(X(e), Y(e), 1.8 * sc, 0, 7); ctx.fill(); }
+      if (f.eye === 'open') {
+        ctx.fillStyle = S.eye; ctx.beginPath();
+        ctx.arc(X(e), Y(e), 4.8 * sc, 0, 7); ctx.fill();
+        ctx.fillStyle = '#FFFFFF'; ctx.beginPath();
+        ctx.arc(X(e) - 1.3 * sc, Y(e) - 1.3 * sc, 1.7 * sc, 0, 7); ctx.fill();
+      }
       else { ctx.strokeStyle = S.eye; ctx.lineWidth = 1.5 * sc;
-        ctx.beginPath(); ctx.moveTo(X(e) - 2.2 * sc, Y(e)); ctx.lineTo(X(e) + 2.2 * sc, Y(e)); ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(X(e) - 2.6 * sc, Y(e)); ctx.lineTo(X(e) + 2.6 * sc, Y(e)); ctx.stroke(); }
+      if (f.eye2At) {
+        const e2 = f.eye2At;
+        if (f.eye === 'open') {
+          ctx.fillStyle = S.eye; ctx.beginPath();
+          ctx.arc(X(e2), Y(e2), 3.6 * sc, 0, 7); ctx.fill();
+          ctx.fillStyle = '#FFFFFF'; ctx.beginPath();
+          ctx.arc(X(e2) - 1.0 * sc, Y(e2) - 1.0 * sc, 1.2 * sc, 0, 7); ctx.fill();
+        } else { ctx.strokeStyle = S.eye; ctx.lineWidth = 1.4 * sc;
+          ctx.beginPath(); ctx.moveTo(X(e2) - 2.2 * sc, Y(e2)); ctx.lineTo(X(e2) + 2.2 * sc, Y(e2)); ctx.stroke(); }
+      }
     }
     if (f.noseAt) { const n = f.noseAt; ctx.fillStyle = S.nose; ctx.beginPath();
-      ctx.ellipse(X(n), Y(n), 2.2 * sc, 2.0 * sc, 0, 0, 7); ctx.fill(); }
+      ctx.ellipse(X(n), Y(n), 2.8 * sc, 2.5 * sc, 0, 0, 7); ctx.fill(); }
     if (f.blush) { const b = f.blushAt; ctx.fillStyle = S.blush; ctx.beginPath();
-      ctx.arc(X(b), Y(b), 2.4 * sc, 0, 7); ctx.fill(); }
+      ctx.arc(X(b), Y(b), 4.4 * sc, 0, 7); ctx.fill(); }
     return st;
   }
 

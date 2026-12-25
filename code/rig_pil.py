@@ -40,20 +40,25 @@ def foot_path(p, stride, lift):
 
 def pose_walk(t, strike=0.0):
     parts, face = [], dict(eye='open', blush=True)
-    stride, lift, freq = 24, 7, 2.2
+    stride, lift, freq = 30, 9, 2.2
     ph = t * freq
-    bob = math.sin(ph * 4 * math.pi) * 1.3
+    bob = math.sin(ph * 4 * math.pi) * 1.7
     bodyY = 36 + bob - strike * 2
     hips = [(-8, bodyY - 8), (2, bodyY - 9), (9, bodyY - 8), (19, bodyY - 9)]
     offs = [0, 0.5, 0.5, 0]
     if strike > 0:
-        offs = [0, 0.5, 0.15, 0.15]   # tap：后腿并行分离
+        offs = [0, 0, 0, 0]   # tap：四腿扎稳，只抬一爪
     legs = []
     for i in range(4):
-        fx, fy = foot_path(ph + offs[i], stride, lift)
-        rest = (hips[i][0] + fx, fy)
+        if strike > 0:
+            rest = (hips[i][0], 0.0)
+        else:
+            fx, fy = foot_path(ph + offs[i], stride, lift)
+            rest = (hips[i][0] + fx, fy)
         if i == 0 and strike > 0:
-            foot = lerp(rest, (-26, bodyY - 6), min(1.0, strike * 1.6))
+            q = min(1.0, strike * 1.6)   # 抬爪→地面拍击，带弧线
+            foot = (rest[0] + (-24 - rest[0]) * q,
+                    rest[1] + (4 - rest[1]) * q + math.sin(math.pi * q) * 4)
         else:
             foot = rest
         knee = ik(hips[i], foot, 15, 15, -1 if i < 2 else 1)
@@ -66,9 +71,9 @@ def pose_walk(t, strike=0.0):
         parts.append(dict(a=h, b=k, ra=ra, rb=rb - 0.4, c=c))
         parts.append(dict(a=k, b=f, ra=rb - 0.4, rb=rb - 0.6, c=c))
     parts.append(dict(a=(-6, bodyY), b=(13, bodyY), ra=16, rb=15.5, c=S['body']))
-    wag = math.sin(ph * 2 * math.pi * 3) * 6
+    wag = math.sin(ph * math.pi * 3) * 7
     parts.append(dict(a=(16, bodyY + 6), b=(30, bodyY + 20 + wag), ra=3.2, rb=1.8, c=S['body']))
-    headC = (-26, bodyY + 15); headR = 12
+    headC = (-26 - strike * 6, bodyY + 15 - strike * 3); headR = 12
     parts.append(dict(a=(-14, bodyY + 5), b=headC, ra=8, rb=8, c=S['body']))
     parts.append(dict(a=headC, b=headC, ra=headR, rb=headR, c=S['body']))
     parts.append(dict(a=add(headC, (-7, -1)), b=add(headC, (-17, -2)), ra=5.5, rb=4.4, c=S['snout']))

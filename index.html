@@ -181,7 +181,7 @@
       case 'tap': {                                    // 抬爪拍击 + 形变回弹
         const k = clamp01((now - modeAt) / 350);
         strike = Math.sin(Math.PI * clamp01((k - 0.2) / 0.6));
-        hop = -8 * Math.sin(Math.PI * k);
+        hop = -5 * Math.sin(Math.PI * k);
         rigState = 'tap'; rigT = strike;               // pose('tap') 以 t 为 strike 进度
         if (k >= 1) setMode('walk', now);
         break;

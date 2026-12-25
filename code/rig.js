@@ -38,23 +38,26 @@ window.Rig = (() => {
 
   function poseWalk(t, strike = 0, opts = {}) {
     const parts = [], face = { eye: 'open', blush: true };
-    const stride = 24, lift = 7, freq = 2.2;
+    const stride = 30, lift = 9, freq = 2.2;
     const stand = !!opts.stand;
     const earLag = opts.ear || 0;
     const wagMul = opts.wag == null ? 1 : opts.wag;
     const ph = t * freq;
-    const bob = Math.sin(ph * 4 * Math.PI) * (stand ? 0.3 : 1.3);
+    const bob = Math.sin(ph * 4 * Math.PI) * (stand ? 0.35 : 1.7);
     const bodyY = 36 + bob - strike * 2;
     const hips = [[-8, bodyY - 8], [2, bodyY - 9], [9, bodyY - 8], [19, bodyY - 9]];
     let offs = [0, 0.5, 0.5, 0];
-    if (strike > 0) offs = [0, 0.5, 0.15, 0.15];
+    if (strike > 0) offs = [0, 0, 0, 0];               // tap：四腿扎稳，只抬一爪
     const legs = [];
     for (let i = 0; i < 4; i++) {
       let rest;
-      if (stand) rest = [hips[i][0], 0];
+      if (stand || strike > 0) rest = [hips[i][0], 0];
       else { const [fx, fy] = footPath(ph + offs[i], stride, lift); rest = [hips[i][0] + fx, fy]; }
       let foot = rest;
-      if (i === 0 && strike > 0) foot = lerp(rest, [-26, bodyY - 6], Math.min(1, strike * 1.6));
+      if (i === 0 && strike > 0) {                     // 抬爪→地面拍击，带弧线
+        const q = Math.min(1, strike * 1.6);
+        foot = [rest[0] + (-24 - rest[0]) * q, rest[1] + (4 - rest[1]) * q + Math.sin(Math.PI * q) * 4];
+      }
       const knee = ik(hips[i], foot, 15, 15, i < 2 ? -1 : 1);
       legs.push([hips[i], knee, foot, i]);
     }
@@ -67,9 +70,9 @@ window.Rig = (() => {
       parts.push({ a: k, b: f, ra: rb - 0.4, rb: rb - 0.6, c });
     }
     parts.push({ a: [-6, bodyY], b: [13, bodyY], ra: 16, rb: 15.5, c: C.body });
-    const wag = Math.sin(ph * 6 * Math.PI) * 6 * wagMul;
+    const wag = Math.sin(ph * 3 * Math.PI) * 7 * wagMul;
     parts.push({ a: [16, bodyY + 6], b: [30, bodyY + 20 + wag], ra: 3.2, rb: 1.8, c: C.body });
-    const headC = [-26, bodyY + 15], headR = 12;
+    const headC = [-26 - strike * 6, bodyY + 15 - strike * 3], headR = 12;
     parts.push({ a: [-14, bodyY + 5], b: headC, ra: 8, rb: 8, c: C.body });
     parts.push({ a: headC, b: headC, ra: headR, rb: headR, c: C.body });
     parts.push({ a: add(headC, [-7, -1]), b: add(headC, [-17, -2]), ra: 5.5, rb: 4.4, c: C.snout });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chillpaw · 卡皮巴拉光标 — M0 demo</title>
+<title>Chillpaw · 卡皮巴拉光标</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #f3ede4; cursor: none; }
   #stage { position: fixed; inset: 0; }
@@ -18,7 +18,7 @@
 <body>
 <canvas id="stage"></canvas>
 <div class="hud"><b>Chillpaw · 卡皮巴拉光标</b> <span class="en">— the cursor that's unbothered by everything</span></div>
-<div class="hint">M0 demo：动一动，它慢悠悠跟过来；停手 8 秒，它就地趴睡。</div>
+<div class="hint">动一动它慢悠悠跟过来 · 点一下=拍一拍 · 停手 8 秒=就地趴睡 · 快速摇鼠标=晕</div>
 <script>
 (() => {
   const cv = document.getElementById('stage');
@@ -31,68 +31,169 @@
   resize(); addEventListener('resize', resize);
 
   const sprites = {};
-  let loaded = 0;
   for (const n of ['walkA', 'walkB', 'sleep']) {
     const im = new Image();
-    im.onload = () => { loaded++; };
     im.src = 'assets/sprites/' + n + '.png';
     sprites[n] = im;
   }
 
-  const SIZE = 76;                 // on-screen sprite size (css px)
+  // ---- sfx：Web Audio + 程序化 wav ----
+  const SFX = {}; let AC = null;
+  function unlockAudio() {
+    if (!AC) {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      for (const n of ['tap', 'wake', 'dizzy']) {
+        fetch('assets/sfx/' + n + '.wav')
+          .then(r => r.arrayBuffer())
+          .then(b => AC.decodeAudioData(b))
+          .then(buf => { SFX[n] = buf; })
+          .catch(() => {});
+      }
+    }
+    if (AC.state === 'suspended') AC.resume();
+  }
+  function play(n) {
+    if (AC && SFX[n]) {
+      const s = AC.createBufferSource();
+      s.buffer = SFX[n]; s.connect(AC.destination); s.start();
+    }
+  }
+
+  const SIZE = 76;
   const DEMO = new URLSearchParams(location.search).has('demo');
   const pos = { x: innerWidth * 0.5, y: innerHeight * 0.55 };
   const target = { x: pos.x, y: pos.y };
   let lastMove = performance.now();
-  let sleeping = false;
   let face = 1;
   let zz = [];
+  const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+
+  // ---- 状态机：walk / sleep / wake / tap / dizzy ----
+  let mode = 'walk', modeAt = 0, lastDizzy = -1e9;
+  const setMode = (m, now) => { mode = m; modeAt = now; };
+
+  // ---- 摇晃检测：指针 x 方向 1.3s 内 ≥5 次反转 ----
+  let prevTx = null, revDir = 0, reversals = [];
 
   addEventListener('pointermove', e => {
     target.x = e.clientX; target.y = e.clientY;
     lastMove = performance.now();
-    if (sleeping) { sleeping = false; zz = []; }
+    if (mode === 'sleep') setMode('wake', lastMove);
   });
-  addEventListener('pointerdown', e => { target.x = e.clientX; target.y = e.clientY; lastMove = performance.now(); });
+  addEventListener('pointerdown', e => {
+    unlockAudio();
+    target.x = e.clientX; target.y = e.clientY;
+    lastMove = performance.now();
+    if (mode === 'sleep') { setMode('wake', lastMove); play('wake'); }
+    else if (mode === 'walk') { setMode('tap', lastMove); play('tap'); }
+  });
+
+  let demoStart = 0;
+  function demoTarget(now) {
+    if (!demoStart) demoStart = now;
+    const t = (now - demoStart) / 1000;
+    const W = innerWidth, H = innerHeight;
+    const orbit = tt => ({ x: W / 2 + Math.cos(tt / 1500) * W * 0.32, y: H / 2 + Math.sin(tt / 2100) * H * 0.28 });
+    if (t > 60) { demoStart = now; return demoTarget(now); }
+    if (t < 18) return orbit(t * 1000);                    // 跟手展示
+    if (t < 28) return { x: W * 0.62, y: H * 0.5 };       // 停手 → 趴睡
+    if (t < 34) return orbit((t - 28) * 1000);            // 醒来继续走
+    if (t < 38) return { x: W / 2 + Math.sin(t * 16) * W * 0.22, y: H * 0.5 };  // 快速摇 → 晕
+    return orbit(t * 1000);
+  }
 
   function frame(now) {
-    if (DEMO) {  // 自走轨道：录屏/无鼠标演示用
-      target.x = innerWidth / 2 + Math.cos(now / 1500) * innerWidth * 0.32;
-      target.y = innerHeight / 2 + Math.sin(now / 2100) * innerHeight * 0.28;
-      lastMove = now;
+    if (DEMO) {
+      const d = demoTarget(now);
+      target.x = d.x; target.y = d.y;
+      const t = (now - demoStart) / 1000;
+      lastMove = (t >= 18 && t < 28) ? demoStart + 18000 : now;
+      if (mode === 'sleep' && t >= 28) setMode('wake', now);
+      for (const ct of [34, 35.2, 36.6]) {
+        if (t >= ct && t < ct + 0.06 && mode === 'walk') setMode('tap', now);
+      }
     }
     const dx = target.x - pos.x, dy = target.y - pos.y;
     const dist = Math.hypot(dx, dy);
-    const LAG = 0.045;                       // 淡：easing 滞后
+    const LAG = 0.045;
     pos.x += dx * LAG; pos.y += dy * LAG;
     const speed = Math.hypot(target.x - pos.x, target.y - pos.y);
 
-    if (!sleeping && now - lastMove > 8000) sleeping = true;
+    // 摇晃检测（真实指针和 demo 轨道都走这里）
+    if (prevTx !== null) {
+      const ddx = target.x - prevTx;
+      if (Math.abs(ddx) > 2) {
+        const dir = ddx > 0 ? 1 : -1;
+        if (revDir !== 0 && dir !== revDir) {
+          reversals.push(now);
+          reversals = reversals.filter(x => now - x < 1300);
+          if (reversals.length >= 5 && now - lastDizzy > 3000 && mode === 'walk') {
+            lastDizzy = now; setMode('dizzy', now); play('dizzy'); reversals = [];
+          }
+        }
+        revDir = dir;
+      }
+    }
+    prevTx = target.x;
+
+    if (mode === 'walk' && now - lastMove > 8000) setMode('sleep', now);
 
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, innerWidth, innerHeight);
 
-    const bob = speed > 2 ? Math.sin(now / 90) * 1.5 : 0;      // 慢步 waddle（轻）
+    // ---- 按模式选帧 + 形变 ----
+    let imgName, sx = 1, sy = 1, rot = 0, hop = 0;
+    const cycle = (Math.floor(now / 110) % 2 === 0) ? 'walkA' : 'walkB';
+    switch (mode) {
+      case 'sleep':
+        imgName = 'sleep';
+        break;
+      case 'wake': {                                   // 趴→坐→拉伸→站
+        const k = (now - modeAt) / 700;
+        imgName = k < 0.45 ? 'sleep' : 'walkA';
+        if (k < 0.45) sy = 1 - 0.28 * (k / 0.45);
+        else { const q = smooth((k - 0.45) / 0.55); sy = 0.72 + 0.4 * q; sx = 1.06 - 0.06 * q; }
+        if (k >= 1) setMode('walk', now);
+        break;
+      }
+      case 'tap': {                                    //  squash→stretch→回弹
+        const k = (now - modeAt) / 350;
+        imgName = cycle;
+        sy = k < 0.4 ? 0.84 + 0.16 * (k / 0.4)
+           : k < 0.75 ? 1 + 0.1 * ((k - 0.4) / 0.35)
+           : 1.1 - 0.1 * ((k - 0.75) / 0.25);
+        sx = 1 + (1 - sy) * 0.6;
+        hop = -8 * Math.sin(Math.PI * Math.min(k, 1));
+        if (k >= 1) setMode('walk', now);
+        break;
+      }
+      case 'dizzy': {                                  // 转圈→瘫平→晃
+        const k = (now - modeAt) / 1200;
+        imgName = 'walkA';
+        rot = 4 * Math.PI * smooth(Math.min(k / 0.8, 1));
+        if (k > 0.8) { const q = (k - 0.8) / 0.2; sy = 0.62 + 0.06 * Math.sin(q * 30); }
+        if (k >= 1) setMode('walk', now);
+        break;
+      }
+      default:
+        imgName = speed > 2 ? cycle : 'walkB';
+    }
+    const bob = speed > 2 ? Math.sin(now / 90) * 1.5 : 0;
     const tilt = speed > 2 ? Math.sin(now / 140) * 0.05 : 0;
-    // 2 帧步态循环：跑动时每 110ms 换帧（swing/support 交替）
-    let imgName = 'walkB';
-    if (sleeping) imgName = 'sleep';
-    else if (speed > 2) imgName = (Math.floor(now / 110) % 2 === 0) ? 'walkA' : 'walkB';
-    // 朝向：水平移动 >12px 才翻转，防抖
     if (speed > 2 && Math.abs(dx) > 12) face = dx > 0 ? -1 : 1;
+
     const img = sprites[imgName];
     if (img.complete && img.naturalWidth) {
       ctx.save();
-      ctx.translate(pos.x, pos.y + bob);
-      ctx.rotate(tilt);
-      ctx.scale(face, 1);
+      ctx.translate(pos.x, pos.y + bob + hop);
+      ctx.rotate(tilt + rot);
+      ctx.scale(face * sx, sy);
       ctx.drawImage(img, -SIZE / 2, -SIZE / 2, SIZE, SIZE);
       ctx.restore();
     }
 
-    if (sleeping) {
+    if (mode === 'sleep') {
       if (Math.random() < 0.03) zz.push({ x: pos.x + 26, y: pos.y - 30, a: 1, s: 10 + Math.random() * 8 });
-      ctx.font = '600 14px -apple-system, sans-serif';
       for (const z of zz) {
         z.y -= 0.5; z.a -= 0.012;
         ctx.globalAlpha = Math.max(z.a, 0);

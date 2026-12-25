@@ -32,18 +32,20 @@
 
   const sprites = {};
   let loaded = 0;
-  for (const n of ['walk', 'sleep']) {
+  for (const n of ['walkA', 'walkB', 'sleep']) {
     const im = new Image();
     im.onload = () => { loaded++; };
-    im.src = 'assets/sprites/' + (n === 'walk' ? 'walkB' : 'sleep') + '.png';
+    im.src = 'assets/sprites/' + n + '.png';
     sprites[n] = im;
   }
 
   const SIZE = 76;                 // on-screen sprite size (css px)
+  const DEMO = new URLSearchParams(location.search).has('demo');
   const pos = { x: innerWidth * 0.5, y: innerHeight * 0.55 };
   const target = { x: pos.x, y: pos.y };
   let lastMove = performance.now();
   let sleeping = false;
+  let face = 1;
   let zz = [];
 
   addEventListener('pointermove', e => {
@@ -54,6 +56,11 @@
   addEventListener('pointerdown', e => { target.x = e.clientX; target.y = e.clientY; lastMove = performance.now(); });
 
   function frame(now) {
+    if (DEMO) {  // 自走轨道：录屏/无鼠标演示用
+      target.x = innerWidth / 2 + Math.cos(now / 1500) * innerWidth * 0.32;
+      target.y = innerHeight / 2 + Math.sin(now / 2100) * innerHeight * 0.28;
+      lastMove = now;
+    }
     const dx = target.x - pos.x, dy = target.y - pos.y;
     const dist = Math.hypot(dx, dy);
     const LAG = 0.045;                       // 淡：easing 滞后
@@ -65,13 +72,20 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, innerWidth, innerHeight);
 
-    const bob = speed > 2 ? Math.sin(now / 90) * 2.2 : 0;      // 慢步 waddle
+    const bob = speed > 2 ? Math.sin(now / 90) * 1.5 : 0;      // 慢步 waddle（轻）
     const tilt = speed > 2 ? Math.sin(now / 140) * 0.05 : 0;
-    const img = sprites[sleeping ? 'sleep' : 'walk'];
+    // 2 帧步态循环：跑动时每 110ms 换帧（swing/support 交替）
+    let imgName = 'walkB';
+    if (sleeping) imgName = 'sleep';
+    else if (speed > 2) imgName = (Math.floor(now / 110) % 2 === 0) ? 'walkA' : 'walkB';
+    // 朝向：水平移动 >12px 才翻转，防抖
+    if (speed > 2 && Math.abs(dx) > 12) face = dx > 0 ? -1 : 1;
+    const img = sprites[imgName];
     if (img.complete && img.naturalWidth) {
       ctx.save();
       ctx.translate(pos.x, pos.y + bob);
       ctx.rotate(tilt);
+      ctx.scale(face, 1);
       ctx.drawImage(img, -SIZE / 2, -SIZE / 2, SIZE, SIZE);
       ctx.restore();
     }
